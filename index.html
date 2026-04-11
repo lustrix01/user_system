@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>User System</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+
+  <body class="bg-gray-100 flex items-center justify-center h-screen">
+    <div class="bg-white p-8 rounded-2xl shadow-lg w-96">
+      <h2 class="text-2xl font-bold mb-6 text-center">User System</h2>
+
+      <input
+        id="username"
+        type="text"
+        placeholder="Username"
+        class="w-full mb-3 p-2 border rounded-lg"
+      />
+
+      <input
+        id="password"
+        type="password"
+        placeholder="Password"
+        class="w-full mb-5 p-2 border rounded-lg"
+      />
+
+      <div class="flex gap-2 mb-4">
+        <button
+          onclick="register()"
+          class="bg-blue-500 text-white px-3 py-2 rounded-lg w-full"
+        >
+          Register
+        </button>
+
+        <button
+          onclick="login()"
+          class="bg-green-500 text-white px-3 py-2 rounded-lg w-full"
+        >
+          Login
+        </button>
+      </div>
+
+      <button
+        onclick="getUsers()"
+        class="bg-gray-800 text-white w-full py-2 rounded-lg mb-4"
+      >
+        View Users
+      </button>
+
+      <pre
+        id="result"
+        class="bg-gray-100 p-3 rounded text-sm h-40 overflow-auto"
+      ></pre>
+    </div>
+
+    <script>
+      const BASE_URL = "http://localhost:8080/user-api/api.php";
+
+      function send(action, username = "", password = "") {
+        const formData = new URLSearchParams();
+        formData.append("action", action);
+        formData.append("username", username);
+        formData.append("password", password);
+
+        fetch(BASE_URL, {
+          method: "POST",
+          body: formData,
+        })
+          .then((res) => res.json())
+          .then((data) => {
+            document.getElementById("result").textContent = JSON.stringify(
+              data,
+              null,
+              2,
+            );
+          })
+          .catch((err) => {
+            console.error("ERROR:", err);
+            alert("Check console (F12)");
+          });
+      }
+
+      function register() {
+        send(
+          "register",
+          document.getElementById("username").value,
+          document.getElementById("password").value,
+        );
+      }
+
+      function login() {
+        send(
+          "login",
+          document.getElementById("username").value,
+          document.getElementById("password").value,
+        );
+      }
+
+      function getUsers() {
+        send("get_users");
+      }
+    </script>
+  </body>
+</html>
