@@ -71,12 +71,36 @@
     <script>
       const URL = "http://localhost:8080/user-api/api.php";
 
+      // UPDATED: Robust API fetcher with error handling
       async function api(data) {
-        const res = await fetch(URL, {
-          method: "POST",
-          body: new URLSearchParams(data),
-        });
-        return await res.json();
+        try {
+          const res = await fetch(URL, {
+            method: "POST",
+            body: new URLSearchParams(data),
+          });
+
+          const text = await res.text(); // Read as raw text first
+
+          try {
+            return JSON.parse(text); // Try to parse as JSON
+          } catch (e) {
+            console.error("PHP Error outputting HTML instead of JSON:", text);
+            showNotif("Backend Error! Check the browser console.", true);
+            return {
+              status: "error",
+              message: "Server returned invalid format.",
+              data: [],
+            };
+          }
+        } catch (networkError) {
+          console.error("Network Error:", networkError);
+          showNotif("Network Error. Is your XAMPP server running?", true);
+          return {
+            status: "error",
+            message: "Network connection failed.",
+            data: [],
+          };
+        }
       }
 
       function showNotif(msg, err = false) {
@@ -88,6 +112,14 @@
 
       async function getUsers() {
         const d = await api({ action: "get_users" });
+
+        // Safety check to prevent crashing if data is empty or missing
+        if (!d || d.status !== "success" || !d.data) {
+          document.getElementById("output").innerHTML =
+            `<div class="p-10 text-center text-red-500 font-bold">${d.message || "No data returned."}</div>`;
+          return;
+        }
+
         let html = `<table class="w-full text-left text-sm">
                 <tr class="bg-gray-50 text-gray-400 uppercase text-[10px] tracking-widest font-black"><th class="p-4">User</th><th class="p-4 text-right">Actions</th></tr>`;
         d.data.forEach((u) => {
@@ -107,6 +139,14 @@
 
       async function getPets() {
         const d = await api({ action: "get_pets" });
+
+        // Safety check
+        if (!d || d.status !== "success" || !d.data) {
+          document.getElementById("output").innerHTML =
+            `<div class="p-10 text-center text-red-500 font-bold">${d.message || "No data returned."}</div>`;
+          return;
+        }
+
         let html = `<table class="w-full text-left text-sm">
                 <tr class="bg-gray-50 text-gray-400 uppercase text-[10px] tracking-widest font-black"><th class="p-4">Pet</th><th class="p-4">Owner</th><th class="p-4 text-right">Action</th></tr>`;
         d.data.forEach((p) => {
@@ -123,15 +163,13 @@
       function editUser(id, name) {
         openModal(
           "Update Username",
-          `
-                <input id="new_username" value="${name}" class="w-full p-2.5 border rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 outline-none">
-            `,
+          `<input id="new_username" value="${name}" class="w-full p-2.5 border rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 outline-none">`,
           "bg-blue-600",
           async () => {
             const val = document.getElementById("new_username").value;
             const r = await api({ action: "update_user", id, username: val });
             closeModal();
-            showNotif(r.message);
+            showNotif(r.message, r.status !== "success");
             getUsers();
           },
         );
@@ -140,14 +178,12 @@
       function confirmDelete(type, id, name) {
         openModal(
           "Confirm Delete",
-          `
-                <p class="text-sm text-gray-500">Remove <b>${name}</b> from the system?</p>
-            `,
+          `<p class="text-sm text-gray-500">Remove <b>${name}</b> from the system?</p>`,
           "bg-red-600",
           async () => {
             const r = await api({ action: `delete_${type}`, id });
             closeModal();
-            showNotif(r.message);
+            showNotif(r.message, r.status !== "success");
             type === "user" ? getUsers() : getPets();
           },
         );
