@@ -1,6 +1,6 @@
 <?php
 session_start();
-$api = "http://localhost:8080/user-api/api.php";
+$api = "http://localhost/user_system/api.php";
 $message = "";
 $msgColor = "text-red-600";
 $pets = [];
@@ -22,24 +22,32 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     if($action == "logout") { session_destroy(); header("Location: client.php"); exit; }
     elseif($action == "login") {
         $res = callAPI($_POST);
-        if ($res["status"] == "success") {
-            $_SESSION["user_id"] = $res["data"]["user_id"];
-            $_SESSION["username"] = $res["data"]["username"];
+        if ($res) {
+            if ($res["status"] == "success") {
+                $_SESSION["user_id"] = $res["data"]["user_id"];
+                $_SESSION["username"] = $res["data"]["username"];
+            }
+            $message = $res["message"];
+            if ($res["status"] == "success") $msgColor = "text-green-600";
+        } else {
+            $message = "Unable to connect to API";
         }
-        $message = $res["message"];
-        if ($res["status"] == "success") $msgColor = "text-green-600";
     } 
     else {
         $_POST["user_id"] = $_SESSION["user_id"] ?? null;
         $res = callAPI($_POST);
-        $message = $res["message"];
-        if ($res["status"] == "success") $msgColor = "text-green-600";
+        if ($res) {
+            $message = $res["message"];
+            if ($res["status"] == "success") $msgColor = "text-green-600";
+        } else {
+            $message = "Unable to connect to API";
+        }
     }
 }
 
 if (isset($_SESSION["user_id"])) {
     $res = callAPI(["action" => "get_pets", "user_id" => $_SESSION["user_id"]]);
-    if ($res["status"] == "success") $pets = $res["data"];
+    if ($res && $res["status"] == "success") $pets = $res["data"];
 }
 
 
